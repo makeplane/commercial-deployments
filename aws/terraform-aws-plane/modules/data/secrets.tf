@@ -14,7 +14,7 @@ resource "aws_secretsmanager_secret" "postgres" {
 # The keys the plane-db ExternalSecret reads, as in the RDS-managed secret this replaces.
 resource "aws_secretsmanager_secret_version" "postgres" {
   secret_id     = aws_secretsmanager_secret.postgres.id
-  secret_string = jsonencode({ username = aws_rds_cluster.postgres.master_username, password = random_password.postgres.result })
+  secret_string = jsonencode({ username = "plane", password = random_password.postgres.result })
 }
 
 resource "aws_secretsmanager_secret" "valkey" {

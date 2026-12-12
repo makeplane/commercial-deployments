@@ -21,7 +21,7 @@ locals {
   # Plane's email intake domain: a subdomain, so its MX record never collides with a CNAME on domain.
   # No load balancer without the email service.
   email = merge(var.email, {
-    smtp_domain   = coalesce(var.email.smtp_domain, "intake.${var.domain}")
+    smtp_domain   = var.domain == null ? var.email.smtp_domain : coalesce(var.email.smtp_domain, "intake.${var.domain}")
     load_balancer = var.email.enabled && var.email.load_balancer
   })
   region     = data.aws_region.current.region
@@ -124,8 +124,26 @@ module "data" {
   tags                      = local.tags
 }
 
+# install_plane = false stops after the network, cluster and data services; these got a count with it, so
+# installs from before keep their resources.
+moved {
+  from = module.addons
+  to   = module.addons[0]
+}
+
+moved {
+  from = module.edge
+  to   = module.edge[0]
+}
+
+moved {
+  from = module.plane
+  to   = module.plane[0]
+}
+
 module "addons" {
   source = "./modules/addons"
+  count  = var.install_plane ? 1 : 0
 
   name                 = var.name
   region               = local.region
@@ -155,14 +173,16 @@ module "addons" {
 # The NLB in front of the module's Traefik (path A). The module creates no DNS records.
 module "edge" {
   source = "./modules/edge"
+  count  = var.install_plane ? 1 : 0
 
   install_traefik    = local.automated
-  load_balancer_name = module.addons.load_balancer_name
-  addons_ready       = module.addons.ready
+  load_balancer_name = module.addons[0].load_balancer_name
+  addons_ready       = module.addons[0].ready
 }
 
 module "plane" {
   source = "./modules/plane"
+  count  = var.install_plane ? 1 : 0
 
   name              = var.name
   region            = local.region
@@ -206,14 +226,14 @@ module "plane" {
 
   # The chart's extraObjects need the External Secrets, cert-manager and Traefik CRDs and
   # webhooks; on destroy, Plane must go before Traefik and the LB controller.
-  addons_ready = module.addons.ready
+  addons_ready = module.addons[0].ready
 }
 
 # Path A without an email certificate still works (the email app self-signs, fine for receiving
 # mail); ask for one without blocking the apply.
 check "email_certificate" {
   assert {
-    condition     = !local.automated || !local.email.enabled || !local.email.load_balancer || local.email.certificate_secret_arn != null
+    condition     = !var.install_plane || !local.automated || !local.email.enabled || !local.email.load_balancer || local.email.certificate_secret_arn != null
     error_message = "No email certificate (email.certificate_secret_arn): the email service uses a self-signed one. That's fine for receiving mail; store a certificate in Secrets Manager and set email.certificate_secret_arn for a trusted one."
   }
 }

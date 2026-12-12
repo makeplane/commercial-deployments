@@ -13,12 +13,29 @@ variable "name" {
 }
 
 variable "domain" {
-  description = "FQDN Plane is served on. It is also the licence domain and part of the instance identity, so it must never change after install."
+  description = "FQDN Plane is served on. It is also the licence domain and part of the instance identity, so it must never change once Plane is installed. Required with install_plane = true (default); may be left out while install_plane = false."
   type        = string
+  default     = null
 
   validation {
-    condition     = can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$", var.domain))
+    condition     = var.domain == null || can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$", var.domain))
     error_message = "domain must be a lowercase FQDN, e.g. plane.example.com."
+  }
+}
+
+variable "install_plane" {
+  description = <<-EOT
+    true (default): the whole install. false: only the network, the EKS cluster and the data services (RDS,
+    ElastiCache, Amazon MQ, OpenSearch, S3, KMS, secrets), with no Kubernetes add-ons, load balancers or Plane, so
+    domain can be chosen later. Set domain and install_plane = true, then apply, to finish the install.
+  EOT
+  type        = bool
+  default     = true
+  nullable    = false
+
+  validation {
+    condition     = !var.install_plane || var.domain != null
+    error_message = "domain is required with install_plane = true. Set it, or set install_plane = false to create only the network, cluster and data services."
   }
 }
 
@@ -308,14 +325,14 @@ variable "vpc_cidr" {
 }
 
 variable "az_count" {
-  description = "Availability zones to use. The RDS Multi-AZ DB cluster needs at least 3."
+  description = "Availability zones to use, at least 3: the RDS Multi-AZ DB cluster needs them, and the network is laid out the same with postgres.deployment_mode = \"single_instance\"."
   type        = number
   default     = 3
   nullable    = false
 
   validation {
     condition     = var.az_count >= 3
-    error_message = "az_count must be at least 3 (RDS Multi-AZ DB clusters need three AZs)."
+    error_message = "az_count must be at least 3 (the RDS Multi-AZ DB cluster needs three AZs; the module keeps three for every deployment mode)."
   }
 }
 
@@ -435,15 +452,19 @@ variable "plane_values" {
 
 variable "postgres" {
   description = <<-EOT
-    RDS PostgreSQL Multi-AZ DB cluster (1 writer + 2 readable standbys), sized as today's module. storage_type: io1
-    (default), io2 or gp3. iops: io1/io2 default 1000 (1000-256000); gp3 leaves it unset below 400 GiB (a fixed 3000),
-    12000-64000 from 400 GiB. apply_immediately: false (default) leaves database changes to the maintenance window;
-    set it true for a major version upgrade (engine_version 15.x to 16.x, see the README) and any change you want now.
-    password_version (default 1): Bump to rotate the database password on the next apply: Plane has a short, planned
-    interruption while its pods pick up the new password. There is no automatic rotation. log_retention_days (default
-    90, as the EKS control-plane logs): how long CloudWatch Logs keeps the database log, in a log group the module owns.
+    RDS for PostgreSQL, sized as today's module. deployment_mode: "multi_az_cluster" (default, a Multi-AZ DB cluster:
+    1 writer + 2 readable standbys) or "single_instance" (one Single-AZ DB instance, for a smaller install; no
+    standby, so an AZ outage stops Plane until RDS recovers). Choose it before the first install: changing it later
+    replaces the database, and Plane starts on a new, empty one. storage_type: io1 (default), io2 or gp3. iops:
+    io1/io2 default 1000 (1000-256000); gp3 leaves it unset below 400 GiB (a fixed 3000), 12000-64000 from 400 GiB.
+    apply_immediately: false (default) leaves database changes to the maintenance window; set it true for a major
+    version upgrade (engine_version 15.x to 16.x, see the README) and any change you want now. password_version
+    (default 1): Bump to rotate the database password on the next apply: Plane has a short, planned interruption while
+    its pods pick up the new password. There is no automatic rotation. log_retention_days (default 90, as the EKS
+    control-plane logs): how long CloudWatch Logs keeps the database log, in a log group the module owns.
   EOT
   type = object({
+    deployment_mode       = optional(string, "multi_az_cluster")
     engine_version        = optional(string, "15.19")
     instance_class        = optional(string, "db.m6gd.large")
     allocated_storage_gb  = optional(number, 100)
@@ -459,12 +480,16 @@ variable "postgres" {
   nullable = false
 
   validation {
+    condition     = contains(["multi_az_cluster", "single_instance"], var.postgres.deployment_mode)
+    error_message = "postgres.deployment_mode must be multi_az_cluster or single_instance."
+  }
+  validation {
     condition     = can(regex("^[0-9]+\\.[0-9]+$", var.postgres.engine_version))
     error_message = "postgres.engine_version must be an RDS for PostgreSQL version such as 15.19 (major.minor)."
   }
   validation {
     condition     = contains(["io1", "io2", "gp3"], var.postgres.storage_type)
-    error_message = "postgres.storage_type must be io1, io2 or gp3 (the storage types of RDS Multi-AZ DB clusters)."
+    error_message = "postgres.storage_type must be io1, io2 or gp3 (the storage types RDS Multi-AZ DB clusters support; the same for a single instance)."
   }
   validation {
     condition     = var.postgres.allocated_storage_gb >= (var.postgres.storage_type == "gp3" ? 20 : 100)

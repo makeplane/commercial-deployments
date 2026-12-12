@@ -2,7 +2,9 @@
 # to change. Commented values are the defaults. For objects, set only the fields you change.
 
 name   = "plane"             # never change after install
-domain = "plane.example.com" # never change after install
+domain = "plane.example.com" # never change after install; optional while install_plane = false
+
+# install_plane = true # false: network, EKS cluster and data services only (no add-ons, load balancers or Plane)
 
 ################################################################################
 # How traffic reaches Plane: pick ONE block and uncomment it.
@@ -66,6 +68,7 @@ domain = "plane.example.com" # never change after install
 # }
 
 # postgres = {
+#   deployment_mode       = "multi_az_cluster" # or single_instance; choose before the first install (README)
 #   engine_version        = "15.19"
 #   instance_class        = "db.m6gd.large"
 #   allocated_storage_gb  = 100
@@ -164,3 +167,9 @@ domain = "plane.example.com" # never change after install
 #   postgres             = { deletion_protection = false }
 #   bucket_force_destroy = true
 #   redis                = { replicas = 0 } # one cache node, no failover
+
+# A smaller install (one node per data service, no standby; README "A smaller install"):
+#   postgres   = { deployment_mode = "single_instance" }
+#   redis      = { replicas = 0 }
+#   opensearch = { instance_count = 1 }
+#   rabbitmq   = { deployment_mode = "SINGLE_INSTANCE" }

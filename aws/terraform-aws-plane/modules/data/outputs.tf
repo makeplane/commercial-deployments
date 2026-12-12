@@ -4,8 +4,8 @@ output "kms_key_arn" {
 }
 
 output "postgres_host" {
-  description = "RDS cluster writer endpoint."
-  value       = aws_rds_cluster.postgres.endpoint
+  description = "RDS endpoint: the cluster's writer endpoint, or the instance's address."
+  value       = local.postgres_endpoint
 }
 
 output "redis_host" {
@@ -46,9 +46,9 @@ output "plane_inputs" {
     bucket_name = aws_s3_bucket.uploads.id
     bucket_arn  = aws_s3_bucket.uploads.arn
 
-    postgres_host       = aws_rds_cluster.postgres.endpoint
-    postgres_port       = aws_rds_cluster.postgres.port
-    postgres_db         = aws_rds_cluster.postgres.database_name
+    postgres_host       = local.postgres_endpoint
+    postgres_port       = local.postgres_port
+    postgres_db         = local.postgres_db
     postgres_secret_arn = aws_secretsmanager_secret.postgres.arn
 
     redis_host       = aws_elasticache_replication_group.valkey.primary_endpoint_address

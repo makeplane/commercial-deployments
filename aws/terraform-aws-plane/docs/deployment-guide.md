@@ -27,7 +27,7 @@ Plan for about two hours. Most of that is waiting for AWS to create resources.
 |---|---|---|
 | Network | A new VPC with 3 private and 3 public subnets, one NAT gateway, VPC flow logs | `10.60.0.0/16` |
 | Kubernetes | Amazon EKS with one managed node group | 2 × `m7a.xlarge` (range 2–4) |
-| Database | Amazon RDS for PostgreSQL, Multi-AZ DB cluster, TLS required | `db.m6gd.large`, 100 GB |
+| Database | Amazon RDS for PostgreSQL, Multi-AZ DB cluster (or one single-AZ instance with `postgres.deployment_mode = "single_instance"`), TLS required | `db.m6gd.large`, 100 GB |
 | Cache | Amazon ElastiCache (Valkey), TLS and password | `cache.t3.medium` |
 | Message queue | Amazon MQ for RabbitMQ, multi-AZ cluster | `mq.m7g.medium` |
 | Search | Amazon OpenSearch Service, private | 2 × `r7g.large.search` |

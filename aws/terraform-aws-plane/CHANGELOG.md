@@ -118,6 +118,16 @@
   from the old version can't fail an upgrade halfway.
 
 ### Added
+- `postgres.deployment_mode`: `"multi_az_cluster"` (default, the Multi-AZ DB cluster as before) or `"single_instance"`
+  (one Single-AZ DB instance with the same encryption, TLS requirement, backups, deletion protection and final
+  snapshot), for a smaller install. Choose it before the first install: changing it later replaces the database, and
+  Plane starts on a new, empty one. Existing installs keep their cluster: its addresses move to `[0]` through `moved`
+  blocks, so the plan shows no replacement. The README has a "A smaller install" section.
+- `install_plane` (default true): false creates only the network, the EKS cluster and the data services, with no
+  add-ons, load balancers or Plane, and `domain` becomes optional; set `domain` and `install_plane = true` to finish.
+  `domain` now defaults to null and is required with `install_plane = true`. The add-ons, edge and plane modules and
+  the bucket's CORS rule move to `[0]` through `moved` blocks, so existing installs see no change. Outputs that come
+  from Plane or its load balancers are null with `install_plane = false`.
 - `postgres.password_version` (default 1): bump it to rotate the RDS password on the next apply, with a short, planned
   interruption while Plane's pods pick up the new password; there is no automatic rotation. The same input as on GCP
   and Azure. The default leaves the current password unchanged on upgrade.

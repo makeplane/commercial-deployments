@@ -1,5 +1,5 @@
-# Input rules: network ranges, admin principals, the node image release, PostgreSQL storage and password version, the
-# cache replicas and the storage proxy.
+# Input rules: network ranges, admin principals, the node image release, PostgreSQL deployment mode, storage and
+# password version, the cache replicas, the storage proxy, and install_plane without a domain.
 # Mock providers: no AWS credentials or cluster needed. Run: terraform init && terraform test
 
 mock_provider "aws" {
@@ -355,4 +355,49 @@ run "storage_proxy_on_reaches_chart_values" {
     condition     = yamldecode(output.plane_helm_values).env.use_storage_proxy == true
     error_message = "use_storage_proxy = true must reach the chart's env.use_storage_proxy."
   }
+}
+
+run "accepts_postgres_single_instance" {
+  command = plan
+  variables {
+    postgres = { deployment_mode = "single_instance" }
+  }
+}
+
+run "reject_postgres_deployment_mode" {
+  command = plan
+  variables {
+    postgres = { deployment_mode = "single_az" }
+  }
+  expect_failures = [var.postgres]
+}
+
+# install_plane = false: network, cluster and data only, so domain can wait.
+run "install_plane_false_without_domain" {
+  command = plan
+  variables {
+    domain        = null
+    install_plane = false
+  }
+
+  assert {
+    condition     = length(module.addons) == 0 && length(module.edge) == 0 && length(module.plane) == 0
+    error_message = "install_plane = false must plan no addons, edge or plane module."
+  }
+  assert {
+    condition = (
+      output.plane_url == null && output.plane_helm_values == null && output.plane_iam_role_arn == null &&
+      output.load_balancer_dns_name == null && output.email_load_balancer_dns_name == null &&
+      output.dns_records.web == null && output.dns_records.email_mx == null
+    )
+    error_message = "With install_plane = false the Plane, load balancer and DNS outputs must be null."
+  }
+}
+
+run "reject_install_plane_without_domain" {
+  command = plan
+  variables {
+    domain = null
+  }
+  expect_failures = [var.install_plane]
 }

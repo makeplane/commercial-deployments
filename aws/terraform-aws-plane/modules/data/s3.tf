@@ -76,7 +76,14 @@ resource "aws_s3_bucket_lifecycle_configuration" "uploads" {
   depends_on = [aws_s3_bucket_versioning.uploads]
 }
 
+moved {
+  from = aws_s3_bucket_cors_configuration.uploads
+  to   = aws_s3_bucket_cors_configuration.uploads[0]
+}
+
+# Browsers upload from Plane's domain only; no CORS rule until the domain is set (install_plane = false).
 resource "aws_s3_bucket_cors_configuration" "uploads" {
+  count  = var.domain == null ? 0 : 1
   bucket = aws_s3_bucket.uploads.id
 
   cors_rule {

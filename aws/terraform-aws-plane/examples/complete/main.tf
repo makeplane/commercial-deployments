@@ -23,6 +23,7 @@ module "plane" {
   # Every input passed through as is: set values in terraform.tfvars; unset means the module default.
   name                                 = var.name
   domain                               = var.domain
+  install_plane                        = var.install_plane
   deployment_mode                      = var.deployment_mode
   plane_version                        = var.plane_version
   chart_version                        = var.chart_version

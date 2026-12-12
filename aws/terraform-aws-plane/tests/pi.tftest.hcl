@@ -116,8 +116,8 @@ run "pi_off_unchanged" {
   }
   assert {
     condition = (
-      length(yamldecode(output.plane_helm_values).extraEnv) == 2
-      && !can(yamldecode(output.plane_helm_values).external_secrets.ai_providers_existingSecret)
+      length(yamldecode(output.plane_helm_values).extraEnv) == 2 &&
+      !can(yamldecode(output.plane_helm_values).external_secrets.ai_providers_existingSecret)
     )
     error_message = "With pi off, extraEnv and external_secrets must be as before."
   }
@@ -148,8 +148,8 @@ run "pi_off_bedrock_dimension" {
   }
   assert {
     condition = (
-      !yamldecode(output.plane_helm_values).services.pi.enabled && !can(yamldecode(output.plane_helm_values).services.pi.ai_providers)
-      && length(yamldecode(output.plane_helm_values).extraEnv) == 2
+      !yamldecode(output.plane_helm_values).services.pi.enabled && !can(yamldecode(output.plane_helm_values).services.pi.ai_providers) &&
+      length(yamldecode(output.plane_helm_values).extraEnv) == 2
     )
     error_message = "With pi off, Bedrock must render no AI provider settings or profiles."
   }
@@ -213,9 +213,9 @@ run "pi_default_api_keys" {
 
   assert {
     condition = (
-      yamldecode(output.plane_helm_values).services.pi.ai_providers.embedding_model.name == "cohere/embed-v4.0"
-      && yamldecode(output.plane_helm_values).external_secrets.ai_providers_existingSecret != null
-      && contains([for d in one([for o in yamldecode(output.plane_helm_values).extraObjects : o.spec.data if o.metadata.name == "plane-ai-providers"]) : d.secretKey], "OPENAI_API_KEY")
+      yamldecode(output.plane_helm_values).services.pi.ai_providers.embedding_model.name == "cohere/embed-v4.0" &&
+      yamldecode(output.plane_helm_values).external_secrets.ai_providers_existingSecret != null &&
+      contains([for d in one([for o in yamldecode(output.plane_helm_values).extraObjects : o.spec.data if o.metadata.name == "plane-ai-providers"]) : d.secretKey], "OPENAI_API_KEY")
     )
     error_message = "Without a provider, Plane AI must use the API keys: Cohere embeddings and OpenAI chat."
   }
@@ -269,15 +269,15 @@ run "pi_bedrock_defaults" {
   }
   assert {
     condition = (
-      contains(yamldecode(output.plane_helm_values).extraEnv, { name = "BEDROCK_EMBEDDING_INFERENCE_PROFILE_ARN", value = "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/mock" })
-      && contains(yamldecode(output.plane_helm_values).extraEnv, { name = "AWS_OPENSEARCH_CONNECTOR_ROLE_ARN", value = "arn:aws:iam::123456789012:role/mock" })
+      contains(yamldecode(output.plane_helm_values).extraEnv, { name = "BEDROCK_EMBEDDING_INFERENCE_PROFILE_ARN", value = "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/mock" }) &&
+      contains(yamldecode(output.plane_helm_values).extraEnv, { name = "AWS_OPENSEARCH_CONNECTOR_ROLE_ARN", value = "arn:aws:iam::123456789012:role/mock" })
     )
     error_message = "pi must get the embeddings profile and the connector role."
   }
   assert {
     condition = (
-      !can(yamldecode(output.plane_helm_values).external_secrets.ai_providers_existingSecret)
-      && contains([for o in yamldecode(output.plane_helm_values).extraObjects : o.metadata.name], "plane-pi-db-init")
+      !can(yamldecode(output.plane_helm_values).external_secrets.ai_providers_existingSecret) &&
+      contains([for o in yamldecode(output.plane_helm_values).extraObjects : o.metadata.name], "plane-pi-db-init")
     )
     error_message = "Bedrock needs no API key Secret; pi needs its database Job."
   }
@@ -298,9 +298,9 @@ run "pi_bedrock_custom_models" {
 
   assert {
     condition = (
-      yamldecode(output.plane_helm_values).services.pi.ai_providers.embedding_model.name == "bedrock/cohere.embed-multilingual-v3"
-      && yamldecode(output.plane_helm_values).services.pi.ai_providers.custom_llm.model_key == "eu.anthropic.claude-sonnet-4-6"
-      && yamldecode(output.plane_helm_values).services.pi.ai_providers.custom_llm.max_tokens == 32000
+      yamldecode(output.plane_helm_values).services.pi.ai_providers.embedding_model.name == "bedrock/cohere.embed-multilingual-v3" &&
+      yamldecode(output.plane_helm_values).services.pi.ai_providers.custom_llm.model_key == "eu.anthropic.claude-sonnet-4-6" &&
+      yamldecode(output.plane_helm_values).services.pi.ai_providers.custom_llm.max_tokens == 32000
     )
     error_message = "Chosen Bedrock models must reach pi."
   }
@@ -541,8 +541,8 @@ run "pi_custom_json_fields_and_endpoint" {
       yamldecode(output.plane_helm_values).services.pi.ai_providers.custom_llm == {
         enabled    = true, provider = "openai", base_url = "https://llm.example.com/v1", model_key = "my-model", name = "My model"
         max_tokens = 64000
-      }
-      && yamldecode(output.plane_helm_values).env.opensearch_embedding_dimension == "1024"
+      } &&
+      yamldecode(output.plane_helm_values).env.opensearch_embedding_dimension == "1024"
     )
     error_message = "The chat endpoint, model, name and window reach pi; the embedding model sets the dimension."
   }
@@ -844,8 +844,8 @@ run "iam_bedrock" {
 
   assert {
     condition = (
-      aws_bedrock_inference_profile.pi["embeddings"].model_source[0].copy_from == "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
-      && aws_bedrock_inference_profile.pi["chat"].model_source[0].copy_from == "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-sonnet-4-6"
+      aws_bedrock_inference_profile.pi["embeddings"].model_source[0].copy_from == "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0" &&
+      aws_bedrock_inference_profile.pi["chat"].model_source[0].copy_from == "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-sonnet-4-6"
     )
     error_message = "Profiles copy the in-region embedding model and the chat model's cross-Region profile."
   }
@@ -855,8 +855,8 @@ run "iam_bedrock" {
   }
   assert {
     condition = (
-      one(data.aws_iam_policy_document.pi_connector_trust[0].statement[0].principals).identifiers == toset(["opensearchservice.amazonaws.com"])
-      && toset([for c in data.aws_iam_policy_document.pi_connector_trust[0].statement[0].condition : "${c.variable}=${join(",", c.values)}"]) == toset([
+      one(data.aws_iam_policy_document.pi_connector_trust[0].statement[0].principals).identifiers == toset(["opensearchservice.amazonaws.com"]) &&
+      toset([for c in data.aws_iam_policy_document.pi_connector_trust[0].statement[0].condition : "${c.variable}=${join(",", c.values)}"]) == toset([
         "aws:SourceAccount=123456789012", "aws:SourceArn=arn:aws:es:us-east-1:123456789012:domain/plane-test",
       ])
     )
@@ -864,15 +864,15 @@ run "iam_bedrock" {
   }
   assert {
     condition = (
-      data.aws_iam_policy_document.pi_connector[0].statement[0].resources == toset(["arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/mock"])
-      && data.aws_iam_policy_document.pi_connector[0].statement[2].resources == toset(["arn:aws:es:us-east-1:123456789012:domain/plane-test/*"])
+      data.aws_iam_policy_document.pi_connector[0].statement[0].resources == toset(["arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/mock"]) &&
+      data.aws_iam_policy_document.pi_connector[0].statement[2].resources == toset(["arn:aws:es:us-east-1:123456789012:domain/plane-test/*"])
     )
     error_message = "The connector role may invoke only the embeddings profile (and its model through it) and set up ML on the domain."
   }
   assert {
     condition = (
-      local.pi_profile_arns.chat == "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/mock"
-      && local.pi_cross_region_profiles == { chat = "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-sonnet-4-6" }
+      local.pi_profile_arns.chat == "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/mock" &&
+      local.pi_cross_region_profiles == { chat = "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-sonnet-4-6" }
     )
     error_message = "Plane's role may invoke the chat profile, and the cross-Region profile it copies only through it."
   }
@@ -882,8 +882,8 @@ run "iam_bedrock" {
   }
   assert {
     condition = (
-      [for st in data.aws_iam_policy_document.pi_connector[0].statement : st.sid] == ["EmbeddingProfile", "EmbeddingModel", "ConnectorSetup", "PassToOpenSearch"]
-      && aws_iam_role_policy.pi_connector[0].name == "bedrock-embeddings"
+      [for st in data.aws_iam_policy_document.pi_connector[0].statement : st.sid] == ["EmbeddingProfile", "EmbeddingModel", "ConnectorSetup", "PassToOpenSearch"] &&
+      aws_iam_role_policy.pi_connector[0].name == "bedrock-embeddings"
     )
     error_message = "Bedrock: the connector role's policy keeps its name and statements, with no secret access."
   }
@@ -896,8 +896,8 @@ run "iam_bedrock" {
   }
   assert {
     condition = (
-      yamldecode(helm_release.plane.values[0]).env.pi_envs.celery.vector_sync_enabled
-      && helm_release.plane.values[1] == var.plane_values
+      yamldecode(helm_release.plane.values[0]).env.pi_envs.celery.vector_sync_enabled &&
+      helm_release.plane.values[1] == var.plane_values
     )
     error_message = "plane_values must come after the module's values, so it can turn the Plane AI syncs back off."
   }
@@ -969,16 +969,16 @@ run "iam_api_keys" {
 
   assert {
     condition = (
-      length(aws_iam_role.pi_connector) == 1 && length(aws_iam_role_policy.pi_connector) == 1
-      && length(time_sleep.pi_connector_propagation) == 1
-      && aws_iam_role_policy.pi_connector[0].name == "embedding-key" && length(aws_bedrock_inference_profile.pi) == 0
+      length(aws_iam_role.pi_connector) == 1 && length(aws_iam_role_policy.pi_connector) == 1 &&
+      length(time_sleep.pi_connector_propagation) == 1 &&
+      aws_iam_role_policy.pi_connector[0].name == "embedding-key" && length(aws_bedrock_inference_profile.pi) == 0
     )
     error_message = "With keys: the connector role and its policy, and no Bedrock profiles."
   }
   assert {
     condition = (
-      one(data.aws_iam_policy_document.pi_connector_trust[0].statement[0].principals).identifiers == toset(["opensearchservice.amazonaws.com"])
-      && toset([for c in data.aws_iam_policy_document.pi_connector_trust[0].statement[0].condition : "${c.variable}=${join(",", c.values)}"]) == toset([
+      one(data.aws_iam_policy_document.pi_connector_trust[0].statement[0].principals).identifiers == toset(["opensearchservice.amazonaws.com"]) &&
+      toset([for c in data.aws_iam_policy_document.pi_connector_trust[0].statement[0].condition : "${c.variable}=${join(",", c.values)}"]) == toset([
         "aws:SourceAccount=123456789012", "aws:SourceArn=arn:aws:es:us-east-1:123456789012:domain/plane-test",
       ])
     )
@@ -999,8 +999,8 @@ run "iam_api_keys" {
   assert {
     condition = alltrue([
       for st in data.aws_iam_policy_document.pi_connector[0].statement : st.sid != "EmbeddingKeyEncryption" || (
-        st.actions == toset(["kms:Decrypt"]) && st.resources == toset(["arn:aws:kms:us-east-1:123456789012:key/mock"])
-        && toset([for c in st.condition : "${c.test} ${c.variable}=${join(",", c.values)}"]) == toset(["StringEquals kms:ViaService=secretsmanager.us-east-1.amazonaws.com"])
+        st.actions == toset(["kms:Decrypt"]) && st.resources == toset(["arn:aws:kms:us-east-1:123456789012:key/mock"]) &&
+        toset([for c in st.condition : "${c.test} ${c.variable}=${join(",", c.values)}"]) == toset(["StringEquals kms:ViaService=secretsmanager.us-east-1.amazonaws.com"])
       )
     ])
     error_message = "The connector role may decrypt with the module's KMS key only through Secrets Manager."
@@ -1008,8 +1008,8 @@ run "iam_api_keys" {
   assert {
     condition = alltrue([
       for st in data.aws_iam_policy_document.pi_connector[0].statement : st.sid != "ConnectorSetup" || (
-        st.actions == toset(["es:ESHttpGet", "es:ESHttpHead", "es:ESHttpPost", "es:ESHttpPut"])
-        && st.resources == toset(["arn:aws:es:us-east-1:123456789012:domain/plane-test/*"])
+        st.actions == toset(["es:ESHttpGet", "es:ESHttpHead", "es:ESHttpPost", "es:ESHttpPut"]) &&
+        st.resources == toset(["arn:aws:es:us-east-1:123456789012:domain/plane-test/*"])
       )
     ])
     error_message = "pi's setup, signed as the connector role, reads and creates ML objects on the module's domain."
@@ -1087,9 +1087,9 @@ run "iam_pi_off" {
 
   assert {
     condition = (
-      length(aws_iam_role.pi_connector) == 0 && length(aws_iam_role_policy.pi_connector) == 0
-      && length(data.aws_iam_policy_document.pi_connector) == 0 && length(data.aws_iam_policy_document.pi_connector_trust) == 0
-      && length(aws_bedrock_inference_profile.pi) == 0
+      length(aws_iam_role.pi_connector) == 0 && length(aws_iam_role_policy.pi_connector) == 0 &&
+      length(data.aws_iam_policy_document.pi_connector) == 0 && length(data.aws_iam_policy_document.pi_connector_trust) == 0 &&
+      length(aws_bedrock_inference_profile.pi) == 0
     )
     error_message = "With pi off: no connector role, policy or inference profiles."
   }

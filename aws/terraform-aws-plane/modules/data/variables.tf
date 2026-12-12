@@ -4,8 +4,9 @@ variable "name" {
 }
 
 variable "domain" {
-  description = "Plane FQDN (bucket CORS origin)."
+  description = "Plane FQDN (bucket CORS origin); null until Plane is installed."
   type        = string
+  default     = null
 }
 
 variable "vpc_id" {
@@ -24,8 +25,9 @@ variable "allowed_security_group_id" {
 }
 
 variable "postgres" {
-  description = "RDS Multi-AZ DB cluster settings."
+  description = "RDS PostgreSQL settings."
   type = object({
+    deployment_mode       = optional(string, "multi_az_cluster")
     engine_version        = string
     instance_class        = string
     allocated_storage_gb  = number

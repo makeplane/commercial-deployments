@@ -14,9 +14,15 @@ variable "name" {
 }
 
 variable "domain" {
-  description = "FQDN Plane is served on. It is also the licence domain and part of the instance identity, so it must never change after install."
+  description = "FQDN Plane is served on. It is also the licence domain and part of the instance identity, so it must never change once Plane is installed. Optional while install_plane = false."
   type        = string
+  default     = null
+}
 
+variable "install_plane" {
+  description = "true (default): the whole install. false: only the network, the EKS cluster and the data services; set domain and true later to finish."
+  type        = bool
+  default     = null
 }
 
 variable "deployment_mode" {
@@ -140,7 +146,7 @@ variable "vpc_cidr" {
 }
 
 variable "az_count" {
-  description = "Availability zones to use. The RDS Multi-AZ DB cluster needs at least 3."
+  description = "Availability zones to use, at least 3: the RDS Multi-AZ DB cluster needs them, and the network is laid out the same with postgres.deployment_mode = \"single_instance\"."
   type        = number
   default     = null
 }
@@ -215,8 +221,9 @@ variable "plane_values" {
 }
 
 variable "postgres" {
-  description = "RDS PostgreSQL Multi-AZ DB cluster (1 writer + 2 readable standbys), sized as today's module."
+  description = "RDS for PostgreSQL: a Multi-AZ DB cluster (default) or one Single-AZ DB instance (deployment_mode), sized as today's module."
   type = object({
+    deployment_mode       = optional(string)
     engine_version        = optional(string)
     instance_class        = optional(string)
     allocated_storage_gb  = optional(number)
