@@ -63,6 +63,10 @@ components:
   # they are replacement sources, so a missing key fails the WHOLE overlay
   # render. See "Upgrade note: argus config keys" in README.md.
   - ../../components/argus
+  # Silo database migrations. Enable it once APP_VERSION is a build that has silo's
+  # `migrate` command (newer than v4.2.0), and copy the SILO_DATABASE_* keys from the
+  # .example files first. MUST come BEFORE nonroot-security-context and custom-ca.
+  # - ../../components/silo-migrator
   # Optional: enable non-root security context on all workload Deployments (recommended for hardened environments)
   # Keep this AFTER pi-service and mcp-server so it patches all workloads.
   - ../../components/nonroot-security-context
@@ -1354,10 +1358,21 @@ replacements:
 #             name: plane-app-keys-ext
 #   - target:
 #       kind: Job
-#       name: plane-(migrator|pi-migrator)
+#       name: plane-(migrator|pi-migrator|silo-migrator)
 #     patch: |-
 #       - op: add
 #         path: /spec/template/spec/containers/0/envFrom/-
+#         value:
+#           secretRef:
+#             name: plane-app-keys-ext
+#   # Only with the silo-migrator component. Its wait-for-migrations init container runs
+#   # Django and needs the keys too; index 1 because custom-ca inserts its own at 0.
+#   - target:
+#       kind: Job
+#       name: plane-silo-migrator
+#     patch: |-
+#       - op: add
+#         path: /spec/template/spec/initContainers/1/envFrom/-
 #         value:
 #           secretRef:
 #             name: plane-app-keys-ext

@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# Applies silo's own database migrations (`node apps/silo migrate`) after Django's.
+# Needs a Plane release with that command (newer than v4.2.0): on older images the
+# Job fails. List it BEFORE nonroot-security-context and custom-ca.
+
+resources:
+  - job.yaml
+
+# The sources must exist in the overlay: a missing key fails the whole render.
+replacements:
+  - source:
+      kind: Secret
+      name: overlay-secret-vars
+      fieldPath: stringData.SILO_DATABASE_URL
+    targets:
+      - select:
+          kind: Secret
+          name: plane-silo-secrets
+        fieldPaths:
+          - stringData.SILO_DATABASE_URL
+
+  - source:
+      kind: ConfigMap
+      name: overlay-vars
+      fieldPath: data.SILO_DATABASE_SCHEMA
+    targets:
+      - select:
+          kind: ConfigMap
+          name: plane-silo-vars
+        fieldPaths:
+          - data.SILO_DATABASE_SCHEMA
+
+  - source:
+      kind: ConfigMap
+      name: overlay-vars
+      fieldPath: data.SILO_DATABASE_POOL_SIZE
+    targets:
+      - select:
+          kind: ConfigMap
+          name: plane-silo-vars
+        fieldPaths:
+          - data.SILO_DATABASE_POOL_SIZE

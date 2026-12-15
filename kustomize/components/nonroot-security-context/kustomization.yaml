@@ -20,3 +20,8 @@ patches:
   - path: patches/container-security-context.json
     target:
       kind: Job
+  # The only workload that declares an init container of its own.
+  - path: patches/init-container-security-context.json
+    target:
+      kind: Job
+      name: plane-silo-migrator
