@@ -159,7 +159,13 @@ patches:
   - path: patches/add-ca-init-container.json
     target:
       kind: Job
-      labelSelector: "app.kubernetes.io/name=plane-enterprise"
+      labelSelector: "app.kubernetes.io/name=plane-enterprise,app.kubernetes.io/component!=silo-migrator"
+  # silo-migrator has an init container of its own, which add-ca-init-container.json
+  # would replace. Insert the CA one before it, and give it the CA as well.
+  - path: patches/prepend-ca-init-container.json
+    target:
+      kind: Job
+      name: plane-silo-migrator
   - path: patches/add-ca-init-container.json
     target:
       kind: StatefulSet

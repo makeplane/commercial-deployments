@@ -42,6 +42,14 @@ data:
   # container; use "0.0.0.0:9100" if you actually collect these metrics.
   ARGUS_METRICS_ADDR: "127.0.0.1:9100"
 
+  # ── Silo database ───────────────────────────────────────────────────────────
+  # REQUIRED (both keys) whenever the silo-migrator component is enabled.
+  # Schema for silo's own tables. Set it once, before the first migration: a later
+  # change points silo at a new, empty schema.
+  SILO_DATABASE_SCHEMA: "silo"
+  # Most connections one silo process opens for these tables. At least 2.
+  SILO_DATABASE_POOL_SIZE: "10"
+
   # Allow all attachment types (leave empty to use default restrictions, set to "1" to allow all)
   ALLOW_ALL_ATTACHMENT_TYPES: "1"
 

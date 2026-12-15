@@ -1,0 +1,55 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/initContainers/0",
+    "value": {
+      "name": "combine-ca-certs",
+      "image": "makeplane/backend-commercial",
+      "command": [
+        "sh",
+        "-c"
+      ],
+      "args": [
+        "set -eu\nSYSTEM_CA_PRIMARY=/etc/ssl/certs/ca-certificates.crt\nSYSTEM_CA_FALLBACK=/etc/ssl/cert.pem\nCUSTOM_CA=/custom-ca/customCA.crt\nOUTPUT=/combined-ca/ca-bundle.crt\nif [ -f \"$SYSTEM_CA_PRIMARY\" ]; then\n  cat \"$SYSTEM_CA_PRIMARY\" \"$CUSTOM_CA\" > \"$OUTPUT\";\nelif [ -f \"$SYSTEM_CA_FALLBACK\" ]; then\n  cat \"$SYSTEM_CA_FALLBACK\" \"$CUSTOM_CA\" > \"$OUTPUT\";\nelif [ -f \"$CUSTOM_CA\" ]; then\n  # Fall back to custom CA only when system CA bundle path differs.\n  cat \"$CUSTOM_CA\" > \"$OUTPUT\";\nelse\n  echo \"custom CA file not found at $CUSTOM_CA\" >&2;\n  exit 1;\nfi\n"
+      ],
+      "volumeMounts": [
+        {
+          "name": "custom-ca",
+          "mountPath": "/custom-ca/customCA.crt",
+          "subPath": "customCA.crt",
+          "readOnly": true
+        },
+        {
+          "name": "combined-ca",
+          "mountPath": "/combined-ca"
+        }
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/initContainers/1/volumeMounts",
+    "value": [
+      {
+        "name": "custom-ca",
+        "mountPath": "/etc/ssl/certs/customCA.crt",
+        "subPath": "customCA.crt",
+        "readOnly": true
+      },
+      {
+        "name": "combined-ca",
+        "mountPath": "/combined-ca",
+        "readOnly": true
+      }
+    ]
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/initContainers/1/envFrom/-",
+    "value": {
+      "configMapRef": {
+        "name": "plane-custom-ca-env"
+      }
+    }
+  }
+]

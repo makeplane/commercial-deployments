@@ -36,6 +36,11 @@ data:
 
   AWS_SECRET_CACHE_TTL: "300"
 
+  # Silo's own tables, created by the silo-migrator component, which also fills
+  # these from the overlay's vars. Images without silo's own database ignore them.
+  SILO_DATABASE_SCHEMA: "silo"
+  SILO_DATABASE_POOL_SIZE: "10"
+
   # Integration event stream ingest — normalized webhooks Silo forwards to Plane.
   INTEGRATION_EVENT_INGEST_ENABLED: "0"
   INTEGRATION_EVENT_PROVIDERS: "github,gitlab,slack"

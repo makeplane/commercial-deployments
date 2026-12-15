@@ -65,6 +65,12 @@ components:
   #   4. Keep this line BEFORE nonroot-security-context and custom-ca below.
   # - ../../components/argus
 
+  # Silo database migrations — DISABLED by default. Enable it once APP_VERSION is
+  # a release newer than v4.2.0 (older silo images have no `migrate` command), and
+  # copy the SILO_DATABASE_* keys from the .example files first.
+  # Keep this line BEFORE nonroot-security-context and custom-ca below.
+  # - ../../components/silo-migrator
+
   # Optional: harden all workloads with non-root security context
   # - ../../components/nonroot-security-context
 
@@ -170,6 +176,15 @@ replacements:
           kind: Job
         fieldPaths:
           - spec.template.spec.containers.*.image
+        options:
+          delimiter: ":"
+          index: 1
+      # The silo-migrator component's init container runs the backend image.
+      - select:
+          kind: Job
+          name: plane-silo-migrator
+        fieldPaths:
+          - spec.template.spec.initContainers.*.image
         options:
           delimiter: ":"
           index: 1

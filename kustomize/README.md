@@ -175,6 +175,30 @@ Additional features that can be enabled:
     `components/ingress-traefik/ingress-route.yaml` plus the matching Host patch
     in your overlay.
 
+**silo-migrator** (Silo database migrations)
+- Adds: Job (`plane-silo-migrator`), which waits for Django's migrations and then runs `node apps/silo migrate`
+- Creates silo's own tables in their own schema (default `silo`). Plane's tables are never written.
+- Needs a Plane release newer than `v4.2.0`. Older silo images have no `migrate` command, so the Job fails on them.
+  Without the Job, a newer silo still starts and logs a warning about pending migrations.
+
+  Enabling it requires these keys in your overlay (a missing key fails the **entire overlay render**):
+
+  | File | Key | Default | Purpose |
+  |------|-----|---------|---------|
+  | `secrets-vars.yaml` | `SILO_DATABASE_URL` | `""` | Postgres URL for silo's tables. Empty uses the Plane database, including `RDS_SECRET_ARN` rotation. A URL set here is not rotated, and its database must already exist. |
+  | `vars.yaml` | `SILO_DATABASE_SCHEMA` | `silo` | Schema for silo's tables. Set it once, before the first migration. |
+  | `vars.yaml` | `SILO_DATABASE_POOL_SIZE` | `10` | Most connections one silo process opens for these tables, on top of its Plane pool. At least 2. |
+
+  Notes:
+  - Needs Postgres 13+, and a database user with `CREATE` on the database. Otherwise create the schema ahead of
+    time: `CREATE SCHEMA silo AUTHORIZATION <silo's database user>;`.
+  - Check the log, not only the Job status: until silo's tables are in use, some failures (such as a missing
+    `CREATE` permission) still complete the Job. Look for `SILO_DB: migrate failed` in
+    `kubectl -n <ns> logs job/plane-silo-migrator`.
+  - On upgrades, delete the previous Job before applying, as for the other migrators:
+    `kubectl -n <ns> delete job plane-silo-migrator --ignore-not-found`.
+  - List it **before** `nonroot-security-context` and `custom-ca`, so both patch it.
+
 ## Prerequisites
 
 ### Required
@@ -340,6 +364,7 @@ spec:
 | **opensearch** | Use local OpenSearch | Using AWS OpenSearch Service |
 | **email-service** | Need email delivery | Using external email service |
 | **argus** | Need content-security / compliance scanning | Deployments that do not need content scanning |
+| **silo-migrator** | Running a Plane release newer than `v4.2.0` | Running `v4.2.0` or older |
 
 **Note:** Silo is always deployed from `base/` (not a component). Infrastructure components (postgres, redis, rabbitmq, minio, opensearch) are **required**; if not included as components, you MUST provide external URLs in `secrets-vars.yaml`.
 
@@ -465,7 +490,7 @@ components:
 
 **Configuration:** Set email provider credentials via environment variables
 
-**Silo** is not a component; it is always deployed from `base/` (deployment, service, configmap, and `/silo/` ingress path). Configure via `plane-silo-vars` ConfigMap and `plane-silo-secrets`.
+**Silo** is not a component; it is always deployed from `base/` (deployment, service, configmap, and `/silo/` ingress path). Configure via `plane-silo-vars` ConfigMap and `plane-silo-secrets`. Its database migrations are a component: `silo-migrator`.
 
 ## Deployment Scenarios
 
